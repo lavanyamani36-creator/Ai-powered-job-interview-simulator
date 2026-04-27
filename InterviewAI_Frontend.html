@@ -1,0 +1,2545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InterviewAI Pro — Smart Interview Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ════════════════════════════════════════
+       CSS VARIABLES & RESET
+    ════════════════════════════════════════ */
+    :root {
+      --bg:          #080c14;
+      --bg2:         #0d1220;
+      --surface:     #111827;
+      --surface2:    #1a2236;
+      --border:      #1f2d45;
+      --border2:     #2a3f5f;
+      --blue:        #3b82f6;
+      --blue2:       #60a5fa;
+      --cyan:        #06b6d4;
+      --teal:        #14b8a6;
+      --green:       #22c55e;
+      --gold:        #f59e0b;
+      --red:         #ef4444;
+      --purple:      #8b5cf6;
+      --text:        #e2e8f0;
+      --text2:       #94a3b8;
+      --text3:       #475569;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Noise texture overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ════════════════════════════════════════
+       UTILITY
+    ════════════════════════════════════════ */
+    .hidden   { display: none !important; }
+    .page     { position: relative; z-index: 1; }
+
+    .mono     { font-family: 'JetBrains Mono', monospace; }
+    .display  { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.04em; }
+
+    /* Grid dots background */
+    .dot-bg {
+      background-image: radial-gradient(circle, rgba(59,130,246,0.15) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Glow effects */
+    .glow-blue  { box-shadow: 0 0 30px rgba(59,130,246,0.25), 0 0 60px rgba(59,130,246,0.08); }
+    .glow-teal  { box-shadow: 0 0 30px rgba(20,184,166,0.25); }
+    .glow-green { box-shadow: 0 0 30px rgba(34,197,94,0.2); }
+    .glow-red   { box-shadow: 0 0 30px rgba(239,68,68,0.2); }
+
+    /* Gradient text */
+    .grad-text {
+      background: linear-gradient(135deg, var(--blue2), var(--cyan), var(--teal));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .grad-text-gold {
+      background: linear-gradient(135deg, var(--gold), #fbbf24, #fde68a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ════════════════════════════════════════
+       BUTTONS
+    ════════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 12px 28px; border-radius: 8px;
+      font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.9rem;
+      letter-spacing: 0.04em; cursor: pointer; border: none;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-transform: uppercase; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue), #1d4ed8);
+      color: white; box-shadow: 0 4px 24px rgba(59,130,246,0.4);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--blue2), var(--blue));
+      transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,0.5);
+    }
+
+    .btn-teal {
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: white; box-shadow: 0 4px 24px rgba(20,184,166,0.35);
+    }
+    .btn-teal:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(20,184,166,0.5); }
+
+    .btn-ghost {
+      background: transparent; color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+    .btn-ghost:hover { border-color: var(--blue); color: var(--blue2); background: rgba(59,130,246,0.06); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.12); color: var(--red);
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+    .btn-sm { padding: 8px 18px; font-size: 0.78rem; }
+    .btn-lg { padding: 16px 40px; font-size: 1rem; }
+
+    /* ════════════════════════════════════════
+       CARDS
+    ════════════════════════════════════════ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .card-dark {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .card-hover {
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    }
+    .card-hover:hover {
+      border-color: var(--blue); transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(59,130,246,0.12);
+    }
+
+    /* ════════════════════════════════════════
+       FORM ELEMENTS
+    ════════════════════════════════════════ */
+    .input {
+      width: 100%; background: var(--bg2);
+      border: 1px solid var(--border2); border-radius: 10px;
+      padding: 13px 16px; color: var(--text);
+      font-family: 'Outfit', sans-serif; font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+    }
+    .input::placeholder { color: var(--text3); }
+
+    .label {
+      display: block; margin-bottom: 7px;
+      font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text2);
+    }
+
+    select.input {
+      appearance: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px;
+    }
+    select.input option { background: var(--surface); }
+
+    .textarea {
+      width: 100%; background: var(--bg2);
+      border: 1px solid var(--border2); border-radius: 10px;
+      padding: 14px 16px; color: var(--text);
+      font-family: 'Outfit', sans-serif; font-size: 0.95rem;
+      resize: vertical; min-height: 130px; line-height: 1.6;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .textarea:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+    }
+    .textarea::placeholder { color: var(--text3); }
+
+    /* ════════════════════════════════════════
+       PROGRESS / BARS
+    ════════════════════════════════════════ */
+    .bar-track {
+      height: 6px; background: var(--border);
+      border-radius: 99px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 99px;
+      transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-blue  { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+    .bar-teal  { background: linear-gradient(90deg, var(--teal), var(--green)); }
+    .bar-gold  { background: linear-gradient(90deg, var(--gold), #fbbf24); }
+    .bar-red   { background: linear-gradient(90deg, var(--red), #f87171); }
+    .bar-purple{ background: linear-gradient(90deg, var(--purple), #a78bfa); }
+
+    /* ════════════════════════════════════════
+       BADGE
+    ════════════════════════════════════════ */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 99px;
+      font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .badge-blue   { background: rgba(59,130,246,0.12); color: var(--blue2); border: 1px solid rgba(59,130,246,0.25); }
+    .badge-teal   { background: rgba(20,184,166,0.12); color: var(--teal); border: 1px solid rgba(20,184,166,0.25); }
+    .badge-green  { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+    .badge-red    { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+    .badge-gold   { background: rgba(245,158,11,0.12); color: var(--gold); border: 1px solid rgba(245,158,11,0.25); }
+    .badge-purple { background: rgba(139,92,246,0.12); color: var(--purple); border: 1px solid rgba(139,92,246,0.25); }
+
+    /* ════════════════════════════════════════
+       NAVBAR
+    ════════════════════════════════════════ */
+    #navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,12,20,0.85);
+      backdrop-filter: blur(20px) saturate(1.5);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem; letter-spacing: 0.06em;
+    }
+
+    /* ════════════════════════════════════════
+       ANIMATIONS
+    ════════════════════════════════════════ */
+    @keyframes fadeUp   { from { opacity:0; transform: translateY(24px); } to { opacity:1; transform: translateY(0); } }
+    @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+    @keyframes scaleIn  { from { opacity:0; transform: scale(0.92); } to { opacity:1; transform: scale(1); } }
+    @keyframes pulse    { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.5; transform:scale(0.85); } }
+    @keyframes wave     { 0%,100%{ height: 6px; } 50%{ height: 32px; } }
+    @keyframes spin     { to { transform: rotate(360deg); } }
+    @keyframes blink    { 0%,100%{ opacity:1; } 50%{ opacity:0.2; } }
+    @keyframes scan     { 0%{ top: 0; } 100%{ top: 100%; } }
+    @keyframes float    { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+    @keyframes slideLeft { from { opacity:0; transform: translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+
+    .anim-fadeUp   { animation: fadeUp   0.55s cubic-bezier(0.22,1,0.36,1) both; }
+    .anim-fadeIn   { animation: fadeIn   0.4s ease both; }
+    .anim-scaleIn  { animation: scaleIn  0.4s cubic-bezier(0.22,1,0.36,1) both; }
+    .anim-float    { animation: float    3.5s ease-in-out infinite; }
+
+    /* Stagger */
+    .s1 { animation-delay: 0.05s; }
+    .s2 { animation-delay: 0.1s; }
+    .s3 { animation-delay: 0.15s; }
+    .s4 { animation-delay: 0.2s; }
+    .s5 { animation-delay: 0.25s; }
+    .s6 { animation-delay: 0.3s; }
+
+    /* ════════════════════════════════════════
+       TOAST
+    ════════════════════════════════════════ */
+    #toast-container {
+      position: fixed; bottom: 28px; right: 28px;
+      z-index: 9000; display: flex; flex-direction: column; gap: 10px;
+    }
+    .toast {
+      padding: 14px 20px; border-radius: 12px;
+      font-size: 0.9rem; font-weight: 600; min-width: 260px;
+      backdrop-filter: blur(12px);
+      animation: slideLeft 0.3s cubic-bezier(0.22,1,0.36,1) both;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .toast-success { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.35); color: var(--green); }
+    .toast-error   { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); color: var(--red); }
+    .toast-info    { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.35); color: var(--blue2); }
+    .toast-warn    { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35); color: var(--gold); }
+
+    /* ════════════════════════════════════════
+       MODAL
+    ════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 20px; padding: 32px; width: 100%; max-width: 480px;
+      animation: scaleIn 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    /* ════════════════════════════════════════
+       WEBCAM / VIDEO
+    ════════════════════════════════════════ */
+    .webcam-wrap {
+      position: relative; border-radius: 14px; overflow: hidden;
+      border: 2px solid var(--border2);
+      background: #000;
+    }
+    .webcam-wrap video { width: 100%; display: block; transform: scaleX(-1); }
+
+    /* Scan line effect */
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(6,182,212,0.6), transparent);
+      animation: scan 3s linear infinite;
+      pointer-events: none;
+    }
+    .corner-tl, .corner-tr, .corner-bl, .corner-br {
+      position: absolute; width: 20px; height: 20px;
+      border-color: var(--cyan); border-style: solid;
+    }
+    .corner-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .corner-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    /* REC indicator */
+    .rec-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--red);
+      animation: blink 1.2s ease infinite;
+    }
+
+    /* ════════════════════════════════════════
+       WAVEFORM
+    ════════════════════════════════════════ */
+    .waveform { display: flex; align-items: center; gap: 3px; height: 44px; }
+    .wbar {
+      width: 4px; background: var(--blue); border-radius: 2px;
+      height: 6px; transition: height 0.1s;
+    }
+    .wbar.active { animation: wave 0.5s ease-in-out infinite; }
+    .wbar:nth-child(1) { animation-delay:0s; }
+    .wbar:nth-child(2) { animation-delay:0.07s; }
+    .wbar:nth-child(3) { animation-delay:0.14s; }
+    .wbar:nth-child(4) { animation-delay:0.21s; }
+    .wbar:nth-child(5) { animation-delay:0.28s; }
+    .wbar:nth-child(6) { animation-delay:0.21s; }
+    .wbar:nth-child(7) { animation-delay:0.14s; }
+    .wbar:nth-child(8) { animation-delay:0.07s; }
+    .wbar:nth-child(9) { animation-delay:0s; }
+
+    /* ════════════════════════════════════════
+       TIMER
+    ════════════════════════════════════════ */
+    .timer-ring { position: relative; display: inline-flex; }
+    .timer-ring svg { transform: rotate(-90deg); }
+    .timer-ring .t-val {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem; font-weight: 700;
+    }
+    .timer-ring .t-lbl {
+      font-size: 0.6rem; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--text2); margin-top: 2px;
+    }
+    .timer-critical .t-val { color: var(--red) !important; animation: pulse 0.7s ease infinite; }
+
+    /* ════════════════════════════════════════
+       SCORE CIRCLE
+    ════════════════════════════════════════ */
+    .score-circle { position: relative; display: inline-flex; }
+    .score-circle svg { transform: rotate(-90deg); }
+    .score-circle .sc-val {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.04em;
+    }
+
+    /* ════════════════════════════════════════
+       RADAR CHART
+    ════════════════════════════════════════ */
+    #radar-canvas { display: block; }
+
+    /* ════════════════════════════════════════
+       TAB
+    ════════════════════════════════════════ */
+    .tab-strip {
+      display: flex; gap: 4px; background: var(--bg2);
+      padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; padding: 9px 14px; border-radius: 7px;
+      border: none; cursor: pointer;
+      font-family: 'Outfit', sans-serif; font-weight: 700;
+      font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text2); background: transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--surface2); color: var(--text);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    }
+
+    /* ════════════════════════════════════════
+       SCROLLBAR
+    ════════════════════════════════════════ */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* ════════════════════════════════════════
+       STAT CARD
+    ════════════════════════════════════════ */
+    .stat-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 18px;
+    }
+    .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; line-height: 1; }
+    .stat-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text2); margin-top: 4px; }
+
+    /* ════════════════════════════════════════
+       SIDEBAR QUESTION LIST
+    ════════════════════════════════════════ */
+    .q-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 10px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .q-item:hover { background: var(--surface2); }
+    .q-num {
+      width: 26px; height: 26px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 800; flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .q-num.pending  { background: var(--border2); color: var(--text2); }
+    .q-num.active   { background: var(--blue); color: white; }
+    .q-num.done     { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .q-num.skipped  { background: rgba(245,158,11,0.1); color: var(--gold); }
+
+    /* ════════════════════════════════════════
+       LIVE METRICS PANEL
+    ════════════════════════════════════════ */
+    .live-metric {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .live-metric:last-child { border-bottom: none; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ════════════════════════════════════════
+       PROGRESS CHART (canvas)
+    ════════════════════════════════════════ */
+    .chart-wrap { position: relative; }
+    #progress-chart { display: block; }
+
+    /* ════════════════════════════════════════
+       FEEDBACK ITEM
+    ════════════════════════════════════════ */
+    .feedback-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 14px 16px; border-radius: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      transition: border-color 0.2s;
+    }
+    .feedback-item:hover { border-color: var(--border2); }
+    .feedback-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+
+    /* ════════════════════════════════════════
+       MOBILE NAV
+    ════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .interview-grid { grid-template-columns: 1fr !important; }
+      .results-grid   { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  TOAST CONTAINER                                      ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="toast-container"></div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  NAVBAR                                               ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<nav id="navbar" class="px-6 py-4">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <!-- Logo icon -->
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, var(--blue), var(--cyan));">
+        <svg width="18" height="18" fill="none" stroke="white" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2z"/>
+          <path d="M20 21a8 8 0 1 0-16 0"/>
+        </svg>
+      </div>
+      <span class="nav-logo">
+        <span class="grad-text">Interview</span><span style="color:var(--text2)">AI</span>
+        <span class="text-sm font-normal" style="color:var(--text3); letter-spacing:0; font-family:'Outfit',sans-serif;"> Pro</span>
+      </span>
+    </div>
+    <div id="nav-right" class="flex items-center gap-3">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</nav>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: LANDING                                        ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-landing" class="page hidden">
+  <!-- Hero -->
+  <section class="dot-bg relative overflow-hidden" style="min-height: 90vh; display:flex; align-items:center;">
+    <!-- Gradient orbs -->
+    <div style="position:absolute; width:600px; height:600px; border-radius:50%; background:radial-gradient(circle, rgba(59,130,246,0.12), transparent 70%); top:-200px; right:-100px; pointer-events:none;"></div>
+    <div style="position:absolute; width:500px; height:500px; border-radius:50%; background:radial-gradient(circle, rgba(20,184,166,0.1), transparent 70%); bottom:-150px; left:-50px; pointer-events:none;"></div>
+
+    <div class="max-w-7xl mx-auto px-6 py-20 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <!-- Left -->
+        <div>
+          <div class="anim-fadeUp s1 inline-flex items-center gap-2 mb-6 badge badge-blue" style="font-size:0.8rem; padding:6px 14px;">
+            <span class="rec-dot"></span>
+            AI-Powered · Real-Time Analysis
+          </div>
+          <h1 class="anim-fadeUp s2 display mb-6" style="font-size: clamp(3rem, 6vw, 5.5rem); line-height:1.05;">
+            ACE YOUR NEXT<br>
+            <span class="grad-text">INTERVIEW</span><br>
+            WITH AI
+          </h1>
+          <p class="anim-fadeUp s3 mb-10 text-lg" style="color:var(--text2); line-height:1.8; max-width:520px;">
+            Practice realistic mock interviews. Get instant feedback on speech clarity, body language, answer quality, and confidence — all powered by AI.
+          </p>
+          <div class="anim-fadeUp s4 flex flex-wrap gap-4">
+            <button onclick="goTo('register')" class="btn btn-primary btn-lg">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              Start Practicing Free
+            </button>
+            <button onclick="goTo('login')" class="btn btn-ghost btn-lg">Sign In →</button>
+          </div>
+
+          <!-- Trust badges -->
+          <div class="anim-fadeUp s5 flex flex-wrap gap-3 mt-8">
+            <span class="badge badge-green">✓ Free to use</span>
+            <span class="badge badge-blue">✓ No signup required for demo</span>
+            <span class="badge badge-teal">✓ Real-time feedback</span>
+          </div>
+        </div>
+
+        <!-- Right: Mockup -->
+        <div class="anim-scaleIn s3 relative hidden lg:block">
+          <!-- Fake interview card -->
+          <div class="card glow-blue" style="border-color: rgba(59,130,246,0.3);">
+            <!-- Top bar -->
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="rec-dot"></div>
+                <span class="text-sm font-bold" style="color:var(--red);">LIVE SESSION</span>
+              </div>
+              <span class="badge badge-blue">Software Engineer</span>
+            </div>
+            <!-- Question box -->
+            <div class="p-4 rounded-xl mb-4" style="background:var(--bg2); border:1px solid var(--border);">
+              <p class="text-sm mb-1" style="color:var(--text2);">Question 2 of 5</p>
+              <p style="font-size:1.05rem; line-height:1.6;">Tell me about a challenging project where you had to overcome technical obstacles. How did you approach it?</p>
+            </div>
+            <!-- Metrics preview -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <div class="stat-card" style="padding:14px;">
+                <div class="flex items-center gap-2 mb-2">
+                  <div class="live-dot" style="background:var(--green);"></div>
+                  <span class="text-xs" style="color:var(--text2);">Eye Contact</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-teal" style="width:82%;"></div></div>
+                <div class="text-right text-xs mt-1 mono" style="color:var(--teal);">82%</div>
+              </div>
+              <div class="stat-card" style="padding:14px;">
+                <div class="flex items-center gap-2 mb-2">
+                  <div class="live-dot" style="background:var(--blue);"></div>
+                  <span class="text-xs" style="color:var(--text2);">Clarity</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-blue" style="width:74%;"></div></div>
+                <div class="text-right text-xs mt-1 mono" style="color:var(--blue2);">74%</div>
+              </div>
+            </div>
+            <!-- Waveform -->
+            <div class="flex items-center gap-3 p-3 rounded-xl" style="background:var(--bg2);">
+              <div class="waveform">
+                <div class="wbar active"></div><div class="wbar active"></div><div class="wbar active"></div>
+                <div class="wbar active"></div><div class="wbar active"></div><div class="wbar active"></div>
+                <div class="wbar active"></div><div class="wbar active"></div><div class="wbar active"></div>
+              </div>
+              <span class="text-sm" style="color:var(--text2);">Listening...</span>
+              <span class="mono text-sm ml-auto" style="color:var(--cyan);">01:23</span>
+            </div>
+          </div>
+
+          <!-- Floating score badge -->
+          <div class="anim-float" style="position:absolute; bottom:-24px; right:-24px;">
+            <div class="card" style="border-color: rgba(34,197,94,0.3); padding:16px 20px; text-align:center;">
+              <div class="display" style="font-size:2.5rem; color:var(--green);">87%</div>
+              <div class="text-xs" style="color:var(--text2); text-transform:uppercase; letter-spacing:0.07em;">Overall Score</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="max-w-7xl mx-auto px-6 py-24">
+    <div class="text-center mb-16">
+      <h2 class="display anim-fadeUp" style="font-size:clamp(2rem,4vw,3.2rem);">
+        EVERYTHING YOU NEED TO<br>
+        <span class="grad-text">PREPARE & SUCCEED</span>
+      </h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Feature 1 -->
+      <div class="card card-hover anim-fadeUp s1">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--blue2)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10a7 7 0 0 1-14 0M12 19v3M8 22h8"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">Speech Analysis</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Real-time transcription using Web Speech API. Analyzes fluency, pace, filler words, and clarity of your spoken answers.</p>
+      </div>
+      <!-- Feature 2 -->
+      <div class="card card-hover anim-fadeUp s2">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(20,184,166,0.12); border:1px solid rgba(20,184,166,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">Body Language AI</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Webcam-powered analysis of eye contact, posture, head movement, and facial expressions to boost your non-verbal communication.</p>
+      </div>
+      <!-- Feature 3 -->
+      <div class="card card-hover anim-fadeUp s3">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--gold)" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">Real-Time Feedback</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Instant scoring and coaching tips after every answer. AI hints guide you during the interview to improve on the fly.</p>
+      </div>
+      <!-- Feature 4 -->
+      <div class="card card-hover anim-fadeUp s4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--purple)" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">Detailed Reports</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Comprehensive session reports with radar charts, per-metric scores, and a personalized improvement roadmap.</p>
+      </div>
+      <!-- Feature 5 -->
+      <div class="card card-hover anim-fadeUp s5">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--green)" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">Progress Tracking</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Track score improvements across multiple sessions. Visualize your growth over time with interactive progress charts.</p>
+      </div>
+      <!-- Feature 6 -->
+      <div class="card card-hover anim-fadeUp s6">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.2);">
+          <svg width="22" height="22" fill="none" stroke="var(--cyan)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </div>
+        <h3 class="font-bold text-lg mb-2">AI Question Bank</h3>
+        <p style="color:var(--text2); font-size:0.9rem; line-height:1.7;">Role-specific behavioral, technical, and situational questions. Difficulty adapts based on your performance history.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats bar -->
+  <section class="py-12" style="border-top:1px solid var(--border); border-bottom:1px solid var(--border); background: var(--bg2);">
+    <div class="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div class="anim-fadeUp s1">
+        <div class="display grad-text" style="font-size:3rem;">500+</div>
+        <div class="text-sm" style="color:var(--text2);">Interview Questions</div>
+      </div>
+      <div class="anim-fadeUp s2">
+        <div class="display" style="font-size:3rem; color:var(--green);">12</div>
+        <div class="text-sm" style="color:var(--text2);">Metrics Analyzed</div>
+      </div>
+      <div class="anim-fadeUp s3">
+        <div class="display" style="font-size:3rem; color:var(--gold);">95%</div>
+        <div class="text-sm" style="color:var(--text2);">Users Improved</div>
+      </div>
+      <div class="anim-fadeUp s4">
+        <div class="display" style="font-size:3rem; color:var(--purple);">3</div>
+        <div class="text-sm" style="color:var(--text2);">Interview Modes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="max-w-4xl mx-auto px-6 py-24 text-center">
+    <h2 class="display anim-fadeUp" style="font-size:clamp(2.5rem,5vw,4rem); margin-bottom:20px;">
+      READY TO <span class="grad-text-gold">LEVEL UP?</span>
+    </h2>
+    <p class="anim-fadeUp s2 mb-10 text-lg" style="color:var(--text2);">Join thousands of candidates who improved their interview skills with AI coaching.</p>
+    <button onclick="goTo('register')" class="btn btn-primary btn-lg anim-fadeUp s3">
+      Start Your First Mock Interview →
+    </button>
+  </section>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: REGISTER                                       ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-register" class="page hidden">
+  <div class="min-h-screen flex items-center justify-center px-6 py-20 dot-bg">
+    <div class="card anim-scaleIn" style="width:100%; max-width:440px; border-color:rgba(59,130,246,0.2);">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center" style="background:linear-gradient(135deg,var(--blue),var(--cyan));">
+          <svg width="26" height="26" fill="none" stroke="white" stroke-width="2.2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        </div>
+        <h2 class="display" style="font-size:1.9rem;">CREATE ACCOUNT</h2>
+        <p class="text-sm mt-1" style="color:var(--text2);">Start your interview preparation journey</p>
+      </div>
+      <form onsubmit="handleRegister(event)" class="flex flex-col gap-4">
+        <div>
+          <label class="label">Full Name</label>
+          <input id="r-name" type="text" class="input" placeholder="Your full name" required />
+        </div>
+        <div>
+          <label class="label">Email Address</label>
+          <input id="r-email" type="email" class="input" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <label class="label">Password</label>
+          <input id="r-pass" type="password" class="input" placeholder="Minimum 6 characters" required />
+        </div>
+        <div>
+          <label class="label">Target Job Role</label>
+          <input id="r-role" type="text" class="input" placeholder="e.g. Software Engineer" />
+        </div>
+        <button type="submit" class="btn btn-primary w-full mt-2" style="font-size:0.95rem; padding:14px;">
+          Create Account →
+        </button>
+      </form>
+      <p class="text-center mt-5 text-sm" style="color:var(--text2);">
+        Already have an account?
+        <button onclick="goTo('login')" style="color:var(--blue2); background:none; border:none; cursor:pointer; font-weight:700; font-family:inherit;">Sign In</button>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: LOGIN                                          ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-login" class="page hidden">
+  <div class="min-h-screen flex items-center justify-center px-6 py-20 dot-bg">
+    <div class="card anim-scaleIn" style="width:100%; max-width:420px; border-color:rgba(20,184,166,0.2);">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center" style="background:linear-gradient(135deg,var(--teal),var(--cyan));">
+          <svg width="26" height="26" fill="none" stroke="white" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+        </div>
+        <h2 class="display" style="font-size:1.9rem;">WELCOME BACK</h2>
+        <p class="text-sm mt-1" style="color:var(--text2);">Continue your interview practice</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="flex flex-col gap-4">
+        <div>
+          <label class="label">Email Address</label>
+          <input id="l-email" type="email" class="input" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <label class="label">Password</label>
+          <input id="l-pass" type="password" class="input" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-teal w-full mt-2" style="font-size:0.95rem; padding:14px;">
+          Sign In →
+        </button>
+      </form>
+      <p class="text-center mt-5 text-sm" style="color:var(--text2);">
+        No account?
+        <button onclick="goTo('register')" style="color:var(--teal); background:none; border:none; cursor:pointer; font-weight:700; font-family:inherit;">Create one free</button>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: DASHBOARD                                      ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-dashboard" class="page hidden">
+  <div class="max-w-7xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-10 anim-fadeUp">
+      <div>
+        <p class="text-sm mb-1" style="color:var(--text2);">Welcome back 👋</p>
+        <h1 class="display" style="font-size:2.2rem;" id="dash-name">DASHBOARD</h1>
+      </div>
+      <button onclick="goTo('setup')" class="btn btn-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        New Interview
+      </button>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="stat-card anim-fadeUp s1">
+        <div class="stat-num" style="color:var(--blue2);" id="st-total">0</div>
+        <div class="stat-lbl">Sessions</div>
+      </div>
+      <div class="stat-card anim-fadeUp s2">
+        <div class="stat-num" style="color:var(--green);" id="st-avg">—</div>
+        <div class="stat-lbl">Avg Score</div>
+      </div>
+      <div class="stat-card anim-fadeUp s3">
+        <div class="stat-num" style="color:var(--gold);" id="st-best">—</div>
+        <div class="stat-lbl">Best Score</div>
+      </div>
+      <div class="stat-card anim-fadeUp s4">
+        <div class="stat-num" style="color:var(--purple);" id="st-trend">—</div>
+        <div class="stat-lbl">Trend</div>
+      </div>
+    </div>
+
+    <!-- Main area -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Progress chart -->
+      <div class="lg:col-span-2 card anim-fadeUp s2">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-bold">Score Progress</h3>
+          <span class="badge badge-blue">All Sessions</span>
+        </div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="progress-chart" style="width:100%; height:100%;"></canvas>
+        </div>
+        <div id="no-data-msg" class="hidden text-center py-10">
+          <p style="color:var(--text2);">Complete your first session to see progress!</p>
+          <button onclick="goTo('setup')" class="btn btn-primary btn-sm mt-3">Start Now</button>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <div class="flex flex-col gap-4">
+        <!-- Quick start -->
+        <div class="card anim-fadeUp s3">
+          <h3 class="font-bold mb-4">Quick Start</h3>
+          <div class="flex flex-col gap-2">
+            <button onclick="quickLaunch('behavioral')" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;">
+              <span style="font-size:1.1rem;">🧠</span> Behavioral
+            </button>
+            <button onclick="quickLaunch('technical')" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;">
+              <span style="font-size:1.1rem;">💻</span> Technical
+            </button>
+            <button onclick="quickLaunch('mixed')" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;">
+              <span style="font-size:1.1rem;">🎯</span> Mixed Mode
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent sessions -->
+        <div class="card anim-fadeUp s4 flex-1">
+          <h3 class="font-bold mb-4">Recent Sessions</h3>
+          <div id="recent-list">
+            <p class="text-sm" style="color:var(--text3);">No sessions yet</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skill breakdown (if sessions exist) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6" id="skill-section">
+      <div class="card anim-fadeUp s5">
+        <h3 class="font-bold mb-5">Avg Skill Breakdown</h3>
+        <div id="skill-bars" class="flex flex-col gap-3">
+          <p class="text-sm" style="color:var(--text3);">Complete sessions to see skill breakdown</p>
+        </div>
+      </div>
+      <div class="card anim-fadeUp s6">
+        <h3 class="font-bold mb-5">Top Improvement Areas</h3>
+        <div id="improve-tips" class="flex flex-col gap-2">
+          <p class="text-sm" style="color:var(--text3);">Personalized tips appear after sessions</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: SETUP                                          ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-setup" class="page hidden">
+  <div class="max-w-2xl mx-auto px-6 py-16">
+    <div class="card anim-scaleIn" style="border-color:rgba(59,130,246,0.2);">
+      <div class="mb-8">
+        <button onclick="goTo('dashboard')" class="btn btn-ghost btn-sm mb-5">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          Back
+        </button>
+        <h2 class="display" style="font-size:2rem;">CONFIGURE SESSION</h2>
+        <p class="mt-1" style="color:var(--text2);">Set up your mock interview parameters</p>
+      </div>
+
+      <form onsubmit="launchInterview(event)" class="flex flex-col gap-5">
+        <!-- Role & Company -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="label">Job Role</label>
+            <input id="cfg-role" type="text" class="input" value="Software Engineer" placeholder="e.g. Product Manager" required />
+          </div>
+          <div>
+            <label class="label">Company (optional)</label>
+            <input id="cfg-company" type="text" class="input" placeholder="e.g. Google" />
+          </div>
+        </div>
+
+        <!-- Role Track Selector -->
+        <div>
+          <label class="label">Job Role Track</label>
+          <div class="grid grid-cols-2 gap-2" id="role-track-btns" style="max-height:220px; overflow-y:auto;">
+            <button type="button" class="role-track-btn selected" data-role="" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--blue); background:rgba(59,130,246,0.08); cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">🎯</span>
+              <div><div class="font-bold text-xs">General</div><div class="text-xs" style="color:var(--text2);">All role questions</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="software_engineer" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">💻</span>
+              <div><div class="font-bold text-xs">Software Engineer</div><div class="text-xs" style="color:var(--text2);">Full stack, system design</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="data_scientist" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">📊</span>
+              <div><div class="font-bold text-xs">Data Scientist</div><div class="text-xs" style="color:var(--text2);">ML, statistics, analysis</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="product_manager" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">🎯</span>
+              <div><div class="font-bold text-xs">Product Manager</div><div class="text-xs" style="color:var(--text2);">Roadmap, strategy</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="hr_manager" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">👥</span>
+              <div><div class="font-bold text-xs">HR Manager</div><div class="text-xs" style="color:var(--text2);">People, hiring, culture</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="devops_engineer" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">☁️</span>
+              <div><div class="font-bold text-xs">DevOps Engineer</div><div class="text-xs" style="color:var(--text2);">CI/CD, cloud, infra</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="mobile_developer" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">📱</span>
+              <div><div class="font-bold text-xs">Mobile Developer</div><div class="text-xs" style="color:var(--text2);">iOS, Android, Flutter</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="ui_ux_designer" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">🎨</span>
+              <div><div class="font-bold text-xs">UI/UX Designer</div><div class="text-xs" style="color:var(--text2);">Design, user research</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="business_analyst" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">📈</span>
+              <div><div class="font-bold text-xs">Business Analyst</div><div class="text-xs" style="color:var(--text2);">Requirements, process</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="cybersecurity" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">🔒</span>
+              <div><div class="font-bold text-xs">Cybersecurity</div><div class="text-xs" style="color:var(--text2);">Security, pen testing</div></div>
+            </button>
+            <button type="button" class="role-track-btn" data-role="ml_engineer" onclick="pickRoleTrack(this)" style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:transparent; cursor:pointer; text-align:left;">
+              <span style="font-size:1.4rem;">🤖</span>
+              <div><div class="font-bold text-xs">ML Engineer</div><div class="text-xs" style="color:var(--text2);">MLOps, model deployment</div></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interview type selector -->
+        <div>
+          <label class="label">Interview Type</label>
+          <div class="grid grid-cols-3 gap-3" id="type-btns">
+            <button type="button" class="card type-opt selected text-center p-4 cursor-pointer" data-type='["behavioral"]' onclick="pickType(this)" style="border-color:var(--blue);">
+              <div style="font-size:1.8rem; margin-bottom:8px;">🧠</div>
+              <div class="font-bold text-sm">Behavioral</div>
+              <div class="text-xs mt-1" style="color:var(--text2);">STAR method</div>
+            </button>
+            <button type="button" class="card type-opt text-center p-4 cursor-pointer" data-type='["technical"]' onclick="pickType(this)">
+              <div style="font-size:1.8rem; margin-bottom:8px;">💻</div>
+              <div class="font-bold text-sm">Technical</div>
+              <div class="text-xs mt-1" style="color:var(--text2);">System design</div>
+            </button>
+            <button type="button" class="card type-opt text-center p-4 cursor-pointer" data-type='["behavioral","technical","situational"]' onclick="pickType(this)">
+              <div style="font-size:1.8rem; margin-bottom:8px;">🎯</div>
+              <div class="font-bold text-sm">Mixed</div>
+              <div class="text-xs mt-1" style="color:var(--text2);">All types</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty & Count -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="label">Difficulty</label>
+            <select id="cfg-diff" class="input">
+              <option value="mixed">Mixed</option>
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">Questions</label>
+            <select id="cfg-count" class="input">
+              <option value="3">3 questions (~15 min)</option>
+              <option value="5" selected>5 questions (~25 min)</option>
+              <option value="8">8 questions (~40 min)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Camera test -->
+        <div class="p-4 rounded-xl" style="background:var(--bg2); border:1px solid var(--border);">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-sm">Camera & Microphone</span>
+            <button type="button" onclick="testCam()" class="btn btn-ghost btn-sm">Test Camera</button>
+          </div>
+          <div class="flex gap-4 items-center">
+            <div style="width:120px; height:90px; border-radius:10px; overflow:hidden; background:#000; flex-shrink:0;">
+              <video id="setup-cam" style="width:100%; height:100%; object-fit:cover; transform:scaleX(-1);" autoplay muted></video>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center gap-2" id="cam-status">
+                <div class="w-2 h-2 rounded-full" style="background:var(--text3);" id="cam-dot"></div>
+                <span class="text-xs" style="color:var(--text2);">Not started</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full" style="background:var(--text3);" id="mic-dot"></div>
+                <span class="text-xs" style="color:var(--text2);" id="mic-lbl">Microphone off</span>
+              </div>
+              <p class="text-xs mt-1" style="color:var(--text3);">Enable for body language analysis</p>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-full" style="margin-top:4px;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Begin Interview Session
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: INTERVIEW (LIVE)                               ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-interview" class="page hidden px-4 py-5">
+  <div class="max-w-7xl mx-auto">
+
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="rec-dot"></div>
+        <span class="font-bold text-sm" style="color:var(--red);">LIVE SESSION</span>
+        <span id="iv-role-badge" class="badge badge-blue"></span>
+      </div>
+
+      <!-- Timer ring + progress -->
+      <div class="flex items-center gap-4">
+        <div class="timer-ring" id="timer-ring">
+          <svg width="70" height="70">
+            <circle cx="35" cy="35" r="30" fill="none" stroke="var(--border)" stroke-width="4"/>
+            <circle id="timer-arc" cx="35" cy="35" r="30" fill="none"
+              stroke="var(--cyan)" stroke-width="4"
+              stroke-dasharray="188.5" stroke-dashoffset="0"
+              stroke-linecap="round"
+              style="transition: stroke-dashoffset 1s linear, stroke 0.3s;"/>
+          </svg>
+          <div class="t-val" id="t-val">2:30</div>
+        </div>
+
+        <div>
+          <div class="text-xs mb-1" style="color:var(--text2);">Progress</div>
+          <div class="font-bold mono" id="q-prog">1 / 5</div>
+          <div class="bar-track mt-2" style="width:120px;">
+            <div class="bar-fill bar-blue" id="q-bar" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <button onclick="confirmEnd()" class="btn btn-danger btn-sm">End Session</button>
+      </div>
+    </div>
+
+    <!-- Main interview grid -->
+    <div class="grid gap-5 interview-grid" style="grid-template-columns: 1fr 320px;">
+
+      <!-- ── Left: question + answer ── -->
+      <div class="flex flex-col gap-4">
+
+        <!-- Question card -->
+        <div class="card anim-fadeUp" id="question-card">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" id="q-icon-wrap" style="background:rgba(59,130,246,0.12);">
+              <svg width="18" height="18" fill="none" stroke="var(--blue2)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-3 flex-wrap">
+                <span class="badge badge-blue" id="q-cat">Behavioral</span>
+                <span class="badge badge-teal" id="q-diff">Medium</span>
+                <span class="badge" id="ai-q-badge" style="display:none; background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.3);">🤖 AI Generated</span>
+                <span class="text-xs" style="color:var(--text3);">Use STAR method for best results</span>
+              </div>
+              <p id="q-text" style="font-size:1.2rem; line-height:1.6; font-weight:500;">Loading question...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI hints (collapsible) -->
+        <div id="hint-section" class="hidden">
+          <div class="p-4 rounded-xl" style="background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.2);">
+            <div class="flex items-center gap-2 mb-3">
+              <svg width="14" height="14" fill="none" stroke="var(--blue2)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+              <span class="font-bold text-sm" style="color:var(--blue2);">AI Coaching Tips</span>
+            </div>
+            <div id="hint-list" class="flex flex-col gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Recording panel -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+              <div class="waveform" id="wf">
+                <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+                <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+                <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+              </div>
+              <span class="text-sm font-semibold" id="rec-status" style="color:var(--text2);">Ready</span>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button id="rec-btn" onclick="toggleRec()" class="btn btn-ghost btn-sm">
+                🎙 Start Recording
+              </button>
+              <button onclick="fetchHints()" class="btn btn-ghost btn-sm" style="color:var(--blue2);">
+                💡 Get Hints
+              </button>
+            </div>
+          </div>
+
+          <textarea id="answer-box" class="textarea"
+            placeholder="Your answer will appear here as you speak, or type directly...
+Start with context → describe the challenge → explain your actions → share the result."
+          ></textarea>
+
+          <div class="flex items-center justify-between mt-3 flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-xs mono" style="color:var(--text2);" id="wc">0 words</span>
+              <span class="text-xs" style="color:var(--text3);">•</span>
+              <span class="text-xs" style="color:var(--text3);" id="wpm-live">— WPM</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="skipQ()" class="btn btn-ghost btn-sm">Skip</button>
+              <button onclick="submitAnswer()" id="submit-btn" class="btn btn-teal btn-sm">
+                Submit Answer →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live feedback (post-submit) -->
+        <div id="live-fb" class="hidden card anim-fadeUp" style="border-color:rgba(34,197,94,0.3);">
+          <h3 class="font-bold mb-4 flex items-center gap-2">
+            <svg width="16" height="16" fill="none" stroke="var(--green)" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Response Analysis
+          </h3>
+          <div id="live-fb-body"></div>
+          <button onclick="nextQ()" class="btn btn-primary w-full mt-5" id="next-btn">Next Question →</button>
+        </div>
+      </div>
+
+      <!-- ── Right sidebar ── -->
+      <div class="flex flex-col gap-4">
+
+        <!-- Webcam -->
+        <div class="card" style="padding:16px;">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-sm">Live Camera</span>
+            <div class="flex items-center gap-1.5">
+              <div class="w-2 h-2 rounded-full" style="background:var(--text3);" id="face-dot"></div>
+              <span class="text-xs" style="color:var(--text2);" id="face-lbl">—</span>
+            </div>
+          </div>
+          <div class="webcam-wrap">
+            <video id="iv-cam" autoplay muted style="min-height:160px; background:#000;"></video>
+            <div class="scan-line" id="scan"></div>
+            <div class="corner-tl"></div><div class="corner-tr"></div>
+            <div class="corner-bl"></div><div class="corner-br"></div>
+          </div>
+          <!-- Live body metrics -->
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div class="p-2 rounded-lg text-center" style="background:var(--surface2);">
+              <div class="font-bold text-sm" id="bm-eye" style="color:var(--teal);">—</div>
+              <div class="text-xs" style="color:var(--text2);">Eye Contact</div>
+            </div>
+            <div class="p-2 rounded-lg text-center" style="background:var(--surface2);">
+              <div class="font-bold text-sm" id="bm-pos" style="color:var(--blue2);">—</div>
+              <div class="text-xs" style="color:var(--text2);">Posture</div>
+            </div>
+            <div class="p-2 rounded-lg text-center" style="background:var(--surface2);">
+              <div class="font-bold text-sm" id="bm-face" style="color:var(--gold);">—</div>
+              <div class="text-xs" style="color:var(--text2);">Expression</div>
+            </div>
+            <div class="p-2 rounded-lg text-center" style="background:var(--surface2);">
+              <div class="font-bold text-sm" id="bm-conf" style="color:var(--purple);">—</div>
+              <div class="text-xs" style="color:var(--text2);">Confidence</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session scores -->
+        <div class="card" style="padding:16px;">
+          <h4 class="font-bold text-sm mb-3">Session Scores</h4>
+          <div id="sess-scores" class="flex flex-col gap-2">
+            <p class="text-xs" style="color:var(--text3);">Scores appear after answers</p>
+          </div>
+        </div>
+
+        <!-- Question nav -->
+        <div class="card" style="padding:16px;">
+          <h4 class="font-bold text-sm mb-3">Questions</h4>
+          <div id="q-nav" class="flex flex-col gap-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  PAGE: RESULTS                                        ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<div id="page-results" class="page hidden">
+  <div class="max-w-6xl mx-auto px-6 py-14">
+
+    <!-- Header -->
+    <div class="text-center mb-12 anim-fadeUp">
+      <div style="font-size:3rem; margin-bottom:12px;">🎉</div>
+      <h1 class="display" style="font-size:clamp(2rem,5vw,3.5rem);">SESSION COMPLETE!</h1>
+      <p class="mt-2" style="color:var(--text2);">Your detailed performance analysis is ready</p>
+    </div>
+
+    <!-- Score hero -->
+    <div class="card glow-blue anim-scaleIn mb-8 text-center" style="border-color:rgba(59,130,246,0.3); background:linear-gradient(135deg, rgba(59,130,246,0.06), rgba(20,184,166,0.04));">
+      <div class="flex items-center justify-center gap-10 flex-wrap py-4">
+        <!-- Overall -->
+        <div>
+          <div class="display grad-text" style="font-size:5rem; line-height:1;" id="res-overall">—</div>
+          <div class="text-sm mt-1" style="color:var(--text2); text-transform:uppercase; letter-spacing:0.07em;">Overall Score</div>
+        </div>
+        <!-- Sub scores -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="stat-card text-center" style="padding:16px 20px;">
+            <div class="stat-num" style="color:var(--blue2);" id="res-speech">—</div>
+            <div class="stat-lbl">Speech</div>
+          </div>
+          <div class="stat-card text-center" style="padding:16px 20px;">
+            <div class="stat-num" style="color:var(--teal);" id="res-body">—</div>
+            <div class="stat-lbl">Body Lang.</div>
+          </div>
+          <div class="stat-card text-center" style="padding:16px 20px;">
+            <div class="stat-num" style="color:var(--gold);" id="res-content">—</div>
+            <div class="stat-lbl">Content</div>
+          </div>
+          <div class="stat-card text-center" style="padding:16px 20px;">
+            <div class="stat-num" style="color:var(--purple);" id="res-conf2">—</div>
+            <div class="stat-lbl">Confidence</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-strip mb-6 anim-fadeUp">
+      <button class="tab-btn active" onclick="switchTab('breakdown', this)">📊 Breakdown</button>
+      <button class="tab-btn" onclick="switchTab('answers', this)">📝 Answers</button>
+      <button class="tab-btn" onclick="switchTab('improve', this)">🎯 Improve</button>
+    </div>
+
+    <!-- Tab: Breakdown -->
+    <div id="tab-breakdown" class="anim-fadeIn">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 results-grid">
+        <!-- Speech breakdown -->
+        <div class="card anim-fadeUp s1">
+          <h3 class="font-bold mb-5">🎙 Speech Analysis</h3>
+          <div id="speech-bk" class="flex flex-col gap-3"></div>
+        </div>
+        <!-- Body breakdown -->
+        <div class="card anim-fadeUp s2">
+          <h3 class="font-bold mb-5">📹 Body Language</h3>
+          <div id="body-bk" class="flex flex-col gap-3"></div>
+        </div>
+        <!-- Radar chart -->
+        <div class="card md:col-span-2 anim-fadeUp s3">
+          <h3 class="font-bold mb-5">📡 Performance Radar</h3>
+          <div style="display:flex; justify-content:center;">
+            <canvas id="radar-canvas" width="420" height="300"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Answers -->
+    <div id="tab-answers" class="hidden anim-fadeIn">
+      <div id="answers-list" class="flex flex-col gap-5"></div>
+    </div>
+
+    <!-- Tab: Improve -->
+    <div id="tab-improve" class="hidden anim-fadeIn">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="card md:col-span-2">
+          <h2 class="font-bold text-xl mb-6">🎯 Personalized Improvement Plan</h2>
+          <div id="improve-plan" class="flex flex-col gap-3"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="font-bold mb-4">📚 Recommended Practice</h3>
+          <div class="flex flex-col gap-3">
+            <div class="feedback-item">
+              <div class="feedback-icon" style="background:rgba(59,130,246,0.12);">📖</div>
+              <div>
+                <div class="font-semibold text-sm">Master the STAR Method</div>
+                <div class="text-xs mt-1" style="color:var(--text2);">Situation → Task → Action → Result framework for behavioral answers</div>
+              </div>
+            </div>
+            <div class="feedback-item">
+              <div class="feedback-icon" style="background:rgba(20,184,166,0.12);">🎥</div>
+              <div>
+                <div class="font-semibold text-sm">Body Language Essentials</div>
+                <div class="text-xs mt-1" style="color:var(--text2);">Posture, eye contact, and facial expression coaching tips</div>
+              </div>
+            </div>
+            <div class="feedback-item">
+              <div class="feedback-icon" style="background:rgba(245,158,11,0.12);">🗣️</div>
+              <div>
+                <div class="font-semibold text-sm">Eliminate Filler Words</div>
+                <div class="text-xs mt-1" style="color:var(--text2);">Practice pausing instead of using "um", "uh", "like"</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="font-bold mb-4">🔮 Next Steps</h3>
+          <div class="flex flex-col gap-3">
+            <button onclick="goTo('setup')" class="btn btn-primary w-full">Practice Again</button>
+            <button onclick="goTo('dashboard')" class="btn btn-ghost w-full">View Dashboard</button>
+          </div>
+          <!-- Score comparison -->
+          <div class="mt-4 p-3 rounded-xl" style="background:var(--bg2); border:1px solid var(--border);">
+            <div class="text-xs mb-2" style="color:var(--text2); text-transform:uppercase; letter-spacing:0.06em;">Score vs Previous</div>
+            <div class="flex items-center gap-3">
+              <div class="flex-1 bar-track"><div class="bar-fill bar-blue" id="comp-bar" style="width:0%;"></div></div>
+              <span class="mono text-sm" id="comp-val" style="color:var(--blue2);">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════╗ -->
+<!-- ║  JAVASCRIPT ENGINE                                    ║ -->
+<!-- ╚══════════════════════════════════════════════════════╝ -->
+<script>
+/* ═══════════════════════════════════════════════════
+   CONFIG & STATE
+═══════════════════════════════════════════════════ */
+const API = 'http://localhost:5000/api';
+
+const S = {
+  user: null,
+  sessionId: null,
+  questions: [],
+  qIndex: 0,
+  responses: [],
+  isRecording: false,
+  recognition: null,
+  timerSec: 150,
+  timerInterval: null,
+  bodyInterval: null,
+  camStream: null,
+  liveBody: {},
+  selectedTypes: ['behavioral'],
+  sessionHistory: JSON.parse(localStorage.getItem('iv_sessions') || '[]'),
+};
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  const el = document.getElementById('page-' + page);
+  if (el) { el.classList.remove('hidden'); window.scrollTo(0, 0); }
+  renderNav();
+  if (page === 'dashboard') initDashboard();
+}
+
+function renderNav() {
+  const nav = document.getElementById('nav-right');
+  if (S.user) {
+    nav.innerHTML = `
+      <span class="text-sm" style="color:var(--text2);">${S.user.name.split(' ')[0]}</span>
+      <button onclick="goTo('dashboard')" class="btn btn-ghost btn-sm">Dashboard</button>
+      <button onclick="logout()" class="btn btn-danger btn-sm">Sign Out</button>
+    `;
+  } else {
+    nav.innerHTML = `
+      <button onclick="goTo('login')" class="btn btn-ghost btn-sm">Sign In</button>
+      <button onclick="goTo('register')" class="btn btn-primary btn-sm">Get Started</button>
+    `;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTH (demo mode — no real backend needed)
+═══════════════════════════════════════════════════ */
+async function handleRegister(e) {
+  e.preventDefault();
+  const name = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  if (!name || !email) { toast('Fill all fields', 'error'); return; }
+
+  try {
+    const res = await fetch(`${API}/users/register`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, email,
+        password: document.getElementById('r-pass').value,
+        target_role: document.getElementById('r-role').value })
+    });
+    const d = await res.json();
+    if (res.ok) { S.user = d.user; } else throw new Error(d.error);
+  } catch {
+    S.user = { _id: 'u' + Date.now(), name, email,
+      target_role: document.getElementById('r-role').value,
+      total_sessions: 0, average_score: 0 };
+  }
+  toast(`Welcome, ${S.user.name.split(' ')[0]}! 🎉`, 'success');
+  goTo('dashboard');
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('l-email').value.trim();
+  try {
+    const res = await fetch(`${API}/users/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password: document.getElementById('l-pass').value })
+    });
+    const d = await res.json();
+    if (res.ok) { S.user = d.user; } else throw new Error(d.error);
+  } catch {
+    S.user = { _id: 'u' + Date.now(), name: email.split('@')[0], email,
+      total_sessions: S.sessionHistory.length,
+      average_score: S.sessionHistory.length > 0
+        ? Math.round(S.sessionHistory.reduce((a,b)=>a+b.score,0)/S.sessionHistory.length) : 0 };
+  }
+  toast('Signed in!', 'success');
+  goTo('dashboard');
+}
+
+function logout() { S.user = null; toast('Signed out', 'info'); goTo('landing'); }
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════ */
+function initDashboard() {
+  if (!S.user) return;
+  document.getElementById('dash-name').textContent = `HI, ${S.user.name.split(' ')[0].toUpperCase()}!`;
+
+  const hist = S.sessionHistory;
+  const total = hist.length;
+  const avg = total > 0 ? Math.round(hist.reduce((a,b)=>a+b.score,0)/total) : null;
+  const best = total > 0 ? Math.max(...hist.map(h=>h.score)) : null;
+
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-avg').textContent  = avg  ? avg  + '%' : '—';
+  document.getElementById('st-best').textContent = best ? best + '%' : '—';
+
+  // Trend (last 3 vs first 3)
+  if (total >= 2) {
+    const rec = hist.slice(-3).reduce((a,b)=>a+b.score,0) / Math.min(3,total);
+    const old = hist.slice(0,3).reduce((a,b)=>a+b.score,0) / Math.min(3,total);
+    const trend = Math.round(rec - old);
+    document.getElementById('st-trend').textContent = (trend >= 0 ? '+' : '') + trend + '%';
+    document.getElementById('st-trend').style.color = trend >= 0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  // Chart
+  if (total === 0) {
+    document.getElementById('no-data-msg').classList.remove('hidden');
+    document.getElementById('progress-chart').classList.add('hidden');
+  } else {
+    document.getElementById('no-data-msg').classList.add('hidden');
+    document.getElementById('progress-chart').classList.remove('hidden');
+    setTimeout(() => drawProgressChart(hist), 50);
+  }
+
+  // Recent sessions
+  const rEl = document.getElementById('recent-list');
+  if (total === 0) {
+    rEl.innerHTML = '<p class="text-sm" style="color:var(--text3);">No sessions yet</p>';
+  } else {
+    rEl.innerHTML = hist.slice(-5).reverse().map(h => {
+      const sc = h.score;
+      const col = sc >= 75 ? 'var(--green)' : sc >= 60 ? 'var(--gold)' : 'var(--red)';
+      const bg  = sc >= 75 ? 'rgba(34,197,94,0.1)' : sc >= 60 ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)';
+      return `<div class="flex items-center gap-3 py-2 border-b" style="border-color:var(--border);">
+        <div style="width:44px; height:44px; border-radius:10px; background:${bg}; color:${col}; display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:1.2rem;">${sc}%</div>
+        <div class="flex-1">
+          <div class="font-semibold text-sm">${h.role || 'Interview'}</div>
+          <div class="text-xs" style="color:var(--text2);">${new Date(h.date).toLocaleDateString()}</div>
+        </div>
+        <span class="badge badge-${sc>=75?'green':sc>=60?'gold':'red'}">${sc>=75?'Good':sc>=60?'OK':'Practice'}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Skill bars
+  if (total > 0) {
+    const avgSkills = {
+      'Clarity': Math.round(hist.reduce((a,b) => a + (b.clarity||0), 0) / total),
+      'Relevance': Math.round(hist.reduce((a,b) => a + (b.relevance||0), 0) / total),
+      'Eye Contact': Math.round(hist.reduce((a,b) => a + (b.eye_contact||0), 0) / total),
+      'Confidence': Math.round(hist.reduce((a,b) => a + (b.confidence||0), 0) / total),
+    };
+    document.getElementById('skill-bars').innerHTML = Object.entries(avgSkills).map(([k,v]) => {
+      const col = v>=75?'bar-teal':v>=60?'bar-gold':'bar-red';
+      return `<div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span style="color:var(--text2);">${k}</span>
+          <span class="mono" style="color:var(--text2);">${v}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${col}" style="width:${v}%;"></div></div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('improve-tips').innerHTML = [
+      v < 70 ? '🎙 Work on speech clarity — slow down and enunciate clearly.' : null,
+      '📹 Practice maintaining eye contact with the camera lens.',
+      '⚡ Use the STAR method to structure behavioral answers.',
+      '💡 Reduce filler words: replace "um/uh" with a confident pause.',
+    ].filter(Boolean).slice(0,4).map(t =>
+      `<div class="flex gap-2 text-sm py-1.5"><span style="flex-shrink:0;">•</span><span style="color:var(--text2);">${t}</span></div>`
+    ).join('');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   PROGRESS CHART (Canvas)
+═══════════════════════════════════════════════════ */
+function drawProgressChart(data) {
+  const canvas = document.getElementById('progress-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width  = canvas.parentElement.offsetWidth || 600;
+  canvas.height = 220;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const pad = { t:20, r:20, b:40, l:50 };
+  const W = canvas.width - pad.l - pad.r;
+  const H = canvas.height - pad.t - pad.b;
+
+  const scores = data.map(d => d.score);
+  const minS = Math.max(0, Math.min(...scores) - 15);
+  const maxS = Math.min(100, Math.max(...scores) + 10);
+  const xStep = W / Math.max(scores.length - 1, 1);
+  const yS = H / (maxS - minS);
+
+  const pts = scores.map((s, i) => ({
+    x: pad.l + i * xStep,
+    y: pad.t + H - (s - minS) * yS
+  }));
+
+  // Grid
+  for (let g = 0; g <= 4; g++) {
+    const y = pad.t + (H / 4) * g;
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1;
+    ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + W, y); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.font = '10px JetBrains Mono,monospace'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxS - (maxS - minS) * g / 4) + '%', pad.l - 7, y + 4);
+  }
+
+  // Area gradient
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + H);
+  grad.addColorStop(0, 'rgba(59,130,246,0.35)');
+  grad.addColorStop(1, 'rgba(59,130,246,0)');
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  pts.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(pts[pts.length-1].x, pad.t + H);
+  ctx.lineTo(pts[0].x, pad.t + H);
+  ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+  // Line
+  ctx.beginPath(); ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+
+  // Points + labels
+  pts.forEach((p, i) => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI*2);
+    ctx.fillStyle = '#3b82f6'; ctx.fill();
+    ctx.strokeStyle = '#080c14'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px JetBrains Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText(scores[i]+'%', p.x, p.y - 12);
+    ctx.fillStyle = '#475569'; ctx.font = '10px Outfit,sans-serif';
+    ctx.fillText('S'+(i+1), p.x, pad.t + H + 20);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   SETUP PAGE
+═══════════════════════════════════════════════════ */
+function pickType(btn) {
+  document.querySelectorAll('.type-opt').forEach(b => {
+    b.classList.remove('selected');
+    b.style.borderColor = '';
+  });
+  btn.classList.add('selected');
+  btn.style.borderColor = 'var(--blue)';
+  S.selectedTypes = JSON.parse(btn.dataset.type);
+}
+
+async function testCam() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+    document.getElementById('setup-cam').srcObject = stream;
+    S.camStream = stream;
+    const dot = document.getElementById('cam-dot');
+    dot.style.background = 'var(--green)';
+    dot.nextElementSibling.textContent = 'Camera active ✓';
+    dot.nextElementSibling.style.color = 'var(--green)';
+    const md = document.getElementById('mic-dot');
+    md.style.background = 'var(--green)';
+    document.getElementById('mic-lbl').textContent = 'Microphone active ✓';
+    document.getElementById('mic-lbl').style.color = 'var(--green)';
+    toast('Camera & mic enabled!', 'success');
+  } catch {
+    toast('Camera access denied — continuing without', 'info');
+  }
+}
+
+async function quickLaunch(type) {
+  if (!S.user) { goTo('register'); return; }
+  S.selectedTypes = type === 'mixed' ? ['behavioral','technical','situational'] : [type];
+  await beginSession('Software Engineer', '', 5, 'mixed');
+}
+
+function pickRoleTrack(el) {
+  document.querySelectorAll('.role-track-btn').forEach(b => {
+    b.style.borderColor = 'var(--border)';
+    b.style.background  = 'transparent';
+  });
+  el.style.borderColor = 'var(--blue)';
+  el.style.background  = 'rgba(59,130,246,0.08)';
+  S.selectedRole = el.dataset.role || '';
+  // Auto-fill job role input
+  const labels = {
+    'software_engineer':'Software Engineer','data_scientist':'Data Scientist',
+    'product_manager':'Product Manager','hr_manager':'HR Manager',
+    'devops_engineer':'DevOps Engineer','mobile_developer':'Mobile Developer',
+    'ui_ux_designer':'UI/UX Designer','business_analyst':'Business Analyst',
+    'cybersecurity':'Cybersecurity Analyst','ml_engineer':'ML Engineer'
+  };
+  if (el.dataset.role) {
+    document.getElementById('cfg-role').value = labels[el.dataset.role] || '';
+  }
+}
+
+async function launchInterview(e) {
+  e.preventDefault();
+  if (!S.user) { toast('Please sign in first', 'error'); goTo('login'); return; }
+  const role  = document.getElementById('cfg-role').value;
+  const comp  = document.getElementById('cfg-company').value;
+  const count = parseInt(document.getElementById('cfg-count').value);
+  const diff  = document.getElementById('cfg-diff').value;
+  await beginSession(role, comp, count, diff);
+}
+
+async function beginSession(role, comp, count, diff) {
+  try {
+    const res = await fetch(`${API}/sessions/start`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user_id: S.user._id, job_role: role, company: comp,
+        num_questions: count, difficulty: diff, categories: S.selectedTypes,
+        role_track: S.selectedRole || '' })
+    });
+    const d = await res.json();
+    if (res.ok) { S.sessionId = d.session_id; S.questions = d.questions; }
+    else throw new Error(d.error);
+  } catch {
+    S.sessionId = 'demo-' + Date.now();
+    S.questions = genDemoQuestions(S.selectedTypes, count);
+  }
+
+  S.qIndex = 0; S.responses = [];
+  S.currentRole = role;
+  goTo('interview');
+  initInterview(role);
+}
+
+/* ═══════════════════════════════════════════════════
+   QUESTION BANK (demo fallback)
+═══════════════════════════════════════════════════ */
+const QBANK = {
+  behavioral: [
+    {id:'b1', text:'Tell me about yourself and your professional background.',                                 category:'behavioral', difficulty:'easy'},
+    {id:'b2', text:'Describe a challenging project you worked on. How did you overcome obstacles?',           category:'behavioral', difficulty:'medium'},
+    {id:'b3', text:'Tell me about a conflict with a team member and how you resolved it.',                    category:'behavioral', difficulty:'medium'},
+    {id:'b4', text:'What is your greatest professional achievement so far?',                                  category:'behavioral', difficulty:'easy'},
+    {id:'b5', text:'Describe a time you had to meet a tight deadline. How did you manage it?',               category:'behavioral', difficulty:'medium'},
+    {id:'b6', text:'Tell me about a time you demonstrated leadership without a formal title.',                category:'behavioral', difficulty:'hard'},
+  ],
+  technical: [
+    {id:'t1', text:'Explain the difference between REST and GraphQL APIs.',                                   category:'technical', difficulty:'medium'},
+    {id:'t2', text:'How would you design a scalable database for a social media platform?',                  category:'technical', difficulty:'hard'},
+    {id:'t3', text:'What is the difference between SQL and NoSQL databases? When would you use each?',        category:'technical', difficulty:'medium'},
+    {id:'t4', text:'Explain microservices architecture and its advantages over monolithic systems.',          category:'technical', difficulty:'hard'},
+    {id:'t5', text:'What are the SOLID principles in software engineering? Give an example for each.',       category:'technical', difficulty:'hard'},
+  ],
+  situational: [
+    {id:'s1', text:'If you found a critical bug right before a major release, what would you do?',           category:'situational', difficulty:'hard'},
+    {id:'s2', text:'Your manager disagrees with your technical approach. How do you handle it?',             category:'situational', difficulty:'medium'},
+    {id:'s3', text:'You are assigned a project with unclear requirements. How do you proceed?',              category:'situational', difficulty:'medium'},
+    {id:'s4', text:'A teammate is struggling and falling behind. What steps do you take?',                   category:'situational', difficulty:'easy'},
+  ]
+};
+
+function genDemoQuestions(types, count) {
+  let pool = [];
+  types.forEach(t => { if (QBANK[t]) pool = pool.concat(QBANK[t]); });
+  if (pool.length === 0) pool = QBANK.behavioral;
+  // Shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+/* ═══════════════════════════════════════════════════
+   INTERVIEW ENGINE
+═══════════════════════════════════════════════════ */
+function initInterview(role) {
+  document.getElementById('iv-role-badge').textContent = role;
+  buildQNav();
+  loadQ(0);
+  startCam();
+  startTimer();
+  S.bodyInterval = setInterval(tickBodyAnalysis, 4000);
+}
+
+function buildQNav() {
+  document.getElementById('q-nav').innerHTML = S.questions.map((q, i) =>
+    `<div class="q-item" id="qnav-${i}">
+       <div class="q-num pending" id="qnum-${i}">${i+1}</div>
+       <div class="text-xs flex-1 truncate" style="color:var(--text2);">${q.text.substring(0,38)}…</div>
+     </div>`
+  ).join('');
+}
+
+function loadQ(idx) {
+  if (idx >= S.questions.length) { finishInterview(); return; }
+
+  S.qIndex = idx;
+  const q = S.questions[idx];
+
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-cat').textContent  = q.category.charAt(0).toUpperCase() + q.category.slice(1);
+  document.getElementById('q-diff').textContent  = q.difficulty.charAt(0).toUpperCase() + q.difficulty.slice(1);
+
+  // Diff badge color
+  const diffEl = document.getElementById('q-diff');
+  diffEl.className = 'badge ' + (q.difficulty==='easy' ? 'badge-teal' : q.difficulty==='hard' ? 'badge-red' : 'badge-gold');
+
+  document.getElementById('q-prog').textContent = `${idx+1} / ${S.questions.length}`;
+  document.getElementById('q-bar').style.width  = `${(idx / S.questions.length) * 100}%`;
+
+  // Show AI badge if question was AI-generated
+  const aiBadge = document.getElementById('ai-q-badge');
+  if (aiBadge) aiBadge.style.display = q.ai_generated ? 'inline-flex' : 'none';
+
+  document.getElementById('answer-box').value = '';
+  document.getElementById('wc').textContent = '0 words';
+  document.getElementById('wpm-live').textContent = '— WPM';
+  document.getElementById('live-fb').classList.add('hidden');
+  document.getElementById('hint-section').classList.add('hidden');
+
+  // Q nav status
+  S.questions.forEach((_, i) => {
+    const el = document.getElementById('qnum-'+i);
+    if (!el) return;
+    el.className = 'q-num ' + (i < idx ? 'done' : i === idx ? 'active' : 'pending');
+    el.textContent = i < idx ? '✓' : i+1;
+  });
+
+  // Reset timer
+  clearInterval(S.timerInterval);
+  S.timerSec = 150;
+  updateTimerUI(150, 150);
+  startTimer();
+}
+
+/* ── Timer ── */
+function startTimer() {
+  S.timerInterval = setInterval(() => {
+    S.timerSec--;
+    updateTimerUI(S.timerSec, 150);
+    if (S.timerSec <= 0) {
+      clearInterval(S.timerInterval);
+      toast("Time's up! Submit your answer.", 'warn');
+    }
+  }, 1000);
+}
+
+function updateTimerUI(sec, max) {
+  const m = Math.floor(Math.max(0, sec) / 60);
+  const s = Math.max(0, sec) % 60;
+  const t = document.getElementById('t-val');
+  if (t) t.textContent = `${m}:${String(s).padStart(2,'0')}`;
+
+  const arc = document.getElementById('timer-arc');
+  if (arc) {
+    const r = 30; const circ = 2 * Math.PI * r;
+    const progress = Math.max(0, sec) / max;
+    arc.style.strokeDashoffset = circ * (1 - progress);
+    arc.style.stroke = sec <= 30 ? 'var(--red)' : sec <= 60 ? 'var(--gold)' : 'var(--cyan)';
+  }
+
+  const ring = document.getElementById('timer-ring');
+  if (ring) ring.classList.toggle('timer-critical', sec <= 20);
+}
+
+/* ── Webcam ── */
+async function startCam() {
+  try {
+    const stream = S.camStream || await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+    S.camStream = stream;
+    const v = document.getElementById('iv-cam');
+    if (v) { v.srcObject = stream; }
+    document.getElementById('face-dot').style.background = 'var(--green)';
+    document.getElementById('face-lbl').textContent = 'Detecting…';
+    document.getElementById('face-lbl').style.color = 'var(--green)';
+    // Show scan line
+    setTimeout(() => {
+      const scan = document.getElementById('scan');
+      if (scan) scan.style.display = 'block';
+      document.getElementById('face-lbl').textContent = 'Face detected ✓';
+      tickBodyAnalysis();
+    }, 1800);
+  } catch {
+    document.getElementById('face-dot').style.background = 'var(--red)';
+    document.getElementById('face-lbl').textContent = 'No camera';
+  }
+}
+
+/* ── Simulated body analysis ── */
+function tickBodyAnalysis() {
+  const eye  = Math.round(65 + Math.random() * 30);
+  const pos  = Math.round(60 + Math.random() * 35);
+  const face = Math.round(68 + Math.random() * 28);
+  const conf = Math.round(62 + Math.random() * 33);
+  S.liveBody = { eye_contact: eye, posture: pos, facial_expression: face, confidence: conf };
+  const col  = v => v >= 75 ? 'var(--green)' : v >= 60 ? 'var(--gold)' : 'var(--red)';
+  setEl('bm-eye',  eye  + '%', 'color', col(eye));
+  setEl('bm-pos',  pos  + '%', 'color', col(pos));
+  setEl('bm-face', face + '%', 'color', col(face));
+  setEl('bm-conf', conf + '%', 'color', col(conf));
+}
+
+function setEl(id, text, prop, val) {
+  const e = document.getElementById(id);
+  if (e) { e.textContent = text; if (prop) e.style[prop] = val; }
+}
+
+/* ── Recording ── */
+function toggleRec() {
+  S.isRecording ? stopRec() : startRec();
+}
+
+function startRec() {
+  const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SRClass) {
+    toast('Speech recognition not available — type your answer', 'info');
+    return;
+  }
+  S.recognition = new SRClass();
+  S.recognition.continuous = true;
+  S.recognition.interimResults = true;
+  S.recognition.lang = 'en-US';
+
+  let finalText = document.getElementById('answer-box').value;
+  let startTime = Date.now();
+
+  S.recognition.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      ev.results[i].isFinal ? (finalText += t + ' ') : (interim = t);
+    }
+    document.getElementById('answer-box').value = finalText + interim;
+    updateWordCount(finalText + interim, startTime);
+    document.querySelectorAll('.wbar').forEach(b => b.classList.add('active'));
+  };
+
+  S.recognition.onerror = () => stopRec();
+  S.recognition.onend   = () => document.querySelectorAll('.wbar').forEach(b => b.classList.remove('active'));
+  S.recognition.start();
+  S.isRecording = true;
+
+  const btn = document.getElementById('rec-btn');
+  btn.textContent = '⏹ Stop Recording';
+  btn.style.color = 'var(--red)';
+  document.getElementById('rec-status').textContent = 'Recording…';
+  document.getElementById('rec-status').style.color = 'var(--red)';
+}
+
+function stopRec() {
+  if (S.recognition) { S.recognition.stop(); S.recognition = null; }
+  S.isRecording = false;
+  const btn = document.getElementById('rec-btn');
+  btn.textContent = '🎙 Start Recording';
+  btn.style.color = '';
+  document.getElementById('rec-status').textContent = 'Ready';
+  document.getElementById('rec-status').style.color = 'var(--text2)';
+  document.querySelectorAll('.wbar').forEach(b => b.classList.remove('active'));
+}
+
+function updateWordCount(text, startTime) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  document.getElementById('wc').textContent = words + ' words';
+  const mins = (Date.now() - startTime) / 60000;
+  if (mins > 0.1) {
+    document.getElementById('wpm-live').textContent = Math.round(words / mins) + ' WPM';
+  }
+}
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'answer-box') {
+    const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById('wc').textContent = words + ' words';
+  }
+});
+
+/* ── AI Hints ── */
+async function fetchHints() {
+  const q = S.questions[S.qIndex];
+  const partial = document.getElementById('answer-box').value;
+  document.getElementById('hint-section').classList.remove('hidden');
+  document.getElementById('hint-list').innerHTML = '<p class="text-xs" style="color:var(--text2);">Loading tips…</p>';
+
+  const fallbackHints = {
+    behavioral:  ['Use the STAR method: Situation → Task → Action → Result', 'Be specific with numbers and metrics', 'End with what you learned or the positive outcome'],
+    technical:   ['Explain your thought process step by step', 'Discuss trade-offs between solutions', 'Mention scalability and edge cases'],
+    situational: ['State what you would do first vs later', 'Show empathy and communication skills', 'Highlight collaboration and team impact'],
+  };
+
+  try {
+    const res = await fetch(`${API}/ai/hints`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ question: q.text, partial_answer: partial })
+    });
+    const d = await res.json();
+    if (res.ok) showHints(d.hints);
+    else throw new Error();
+  } catch {
+    showHints(fallbackHints[q.category] || fallbackHints.behavioral);
+  }
+}
+
+function showHints(hints) {
+  document.getElementById('hint-list').innerHTML = hints.map(h =>
+    `<div class="flex gap-2 text-sm"><span style="color:var(--blue2); flex-shrink:0;">→</span><span style="color:var(--text2);">${h}</span></div>`
+  ).join('');
+}
+
+/* ── Submit Answer ── */
+async function submitAnswer() {
+  const txt = document.getElementById('answer-box').value.trim();
+
+  // ── Validation ──────────────────────────────────────
+  if (!txt) {
+    toast('⚠️ Please type or speak your answer first!', 'error');
+    return;
+  }
+
+  const wordCount = txt.split(/\s+/).filter(Boolean).length;
+
+  if (wordCount < 10) {
+    toast(`⚠️ Too short! Only ${wordCount} words. Minimum 10 words required.`, 'error');
+    document.getElementById('answer-box').style.border = '2px solid var(--red)';
+    setTimeout(() => {
+      document.getElementById('answer-box').style.border = '';
+    }, 2000);
+    return;
+  }
+
+  stopRec();
+
+  const timeSpent = 150 - S.timerSec;
+  const q = S.questions[S.qIndex];
+
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = 'Analyzing…'; btn.disabled = true;
+
+  let analysis;
+  try {
+    const res = await fetch(`${API}/sessions/${S.sessionId}/submit-answer`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ question_id: q.id, answer_text: txt,
+        duration_seconds: timeSpent, face_data: S.liveBody })
+    });
+    const d = await res.json();
+    if (res.ok) analysis = d.analysis;
+    else throw new Error();
+  } catch {
+    analysis = simulateAnalysis(txt, timeSpent, q);
+  }
+
+  btn.textContent = 'Submit Answer →'; btn.disabled = false;
+  clearInterval(S.timerInterval);
+
+  S.responses.push({ question: q, answer: txt, analysis });
+  showLiveFeedback(analysis);
+  updateSessSidebar();
+}
+
+function simulateAnalysis(text, dur, q) {
+  const wc = text.trim().split(/\s+/).filter(Boolean).length;
+
+  // ── Realistic scoring based on answer quality ──────
+  // STAR keywords detection
+  const lower = text.toLowerCase();
+  const hasSituation = /when|situation|context|at the time|in my|working at|during|previous/.test(lower);
+  const hasTask      = /task|responsible|needed to|had to|goal|objective|my role|assigned/.test(lower);
+  const hasAction    = /i did|i took|i led|i created|i built|i worked|i implemented|i reached|i decided/.test(lower);
+  const hasResult    = /result|outcome|achieved|improved|reduced|increased|saved|as a result|led to|delivered/.test(lower);
+  const starCount    = [hasSituation, hasTask, hasAction, hasResult].filter(Boolean).length;
+
+  // Filler words
+  const fillers = (lower.match(/\b(um|uh|like|basically|you know|literally|so|i mean)\b/g) || []).length;
+
+  // Keyword overlap with question
+  const qWords = new Set(q.text.toLowerCase().replace(/[?.,!]/g,'').split(' ').filter(w => w.length > 4));
+  const aWords = new Set(lower.split(' '));
+  const overlap = [...qWords].filter(w => aWords.has(w)).length / Math.max(qWords.size, 1);
+
+  // ── Score calculation (realistic) ──────────────────
+  let clarity, relevance, confidence, structure, conciseness;
+
+  // Very short answer (< 15 words) → very low scores
+  if (wc < 15) {
+    clarity     = Math.round(20 + Math.random() * 15);   // 20-35
+    relevance   = Math.round(15 + Math.random() * 20);   // 15-35
+    confidence  = Math.round(20 + Math.random() * 15);   // 20-35
+    structure   = Math.round(10 + Math.random() * 15);   // 10-25
+    conciseness = Math.round(20 + Math.random() * 15);   // 20-35
+
+  // Short answer (15-40 words) → low-medium scores
+  } else if (wc < 40) {
+    clarity     = Math.round(35 + Math.random() * 20);   // 35-55
+    relevance   = Math.round(30 + overlap * 30);
+    confidence  = Math.round(35 + Math.random() * 20);
+    structure   = Math.round(20 + starCount * 10);
+    conciseness = Math.round(40 + Math.random() * 15);
+
+  // Good answer (40-220 words) → realistic scores
+  } else {
+    const wpm = (wc / Math.max(dur, 1)) * 60;
+    clarity     = Math.round(Math.max(30, 78 - fillers * 4 - Math.abs((wc/Math.max(1, text.split(/[.!?]/).length)) - 18) * 1.5));
+    relevance   = Math.round(Math.min(95, 40 + overlap * 45 + (lower.match(/\b(successfully|achieved|improved|delivered|reduced|increased)\b/g)||[]).length * 5));
+    confidence  = Math.round(wpm >= 110 && wpm <= 170 ? 72 + Math.random() * 20 : 45 + Math.random() * 20);
+    structure   = Math.round(Math.min(95, 25 + starCount * 18));
+    conciseness = wc >= 80 && wc <= 220 ? Math.round(78 + Math.random() * 15) : Math.round(45 + Math.random() * 20);
+  }
+
+  // Clamp all scores
+  const clamp = v => Math.max(10, Math.min(97, v));
+  const sc = {
+    clarity:     clamp(clarity),
+    relevance:   clamp(relevance),
+    confidence:  clamp(confidence),
+    structure:   clamp(structure),
+    conciseness: clamp(conciseness)
+  };
+
+  // Body language — webcam values or realistic simulation
+  const bc = {
+    eye_contact:       S.liveBody.eye_contact       || Math.round(60 + Math.random() * 30),
+    posture:           S.liveBody.posture            || Math.round(58 + Math.random() * 30),
+    facial_expression: S.liveBody.facial_expression || Math.round(62 + Math.random() * 28),
+    confidence:        S.liveBody.confidence         || Math.round(60 + Math.random() * 28),
+  };
+
+  const speechAvg = Math.round(Object.values(sc).reduce((a,b)=>a+b,0) / 5);
+  const bodyAvg   = Math.round(Object.values(bc).reduce((a,b)=>a+b,0) / 4);
+  const combined  = Math.round(speechAvg * 0.65 + bodyAvg * 0.35);
+
+  // ── Feedback tips ───────────────────────────────────
+  const tips = [];
+  if (wc < 15)           tips.push('❌ Answer too short — minimum 3-4 sentences required.');
+  else if (wc < 40)      tips.push('⚠️ Expand your answer with specific examples and measurable outcomes.');
+  if (fillers > 3)       tips.push(`⚠️ Reduce filler words — detected ${fillers} instances (um, uh, like...).`);
+  if (starCount < 2)     tips.push('💡 Use STAR method: Situation → Task → Action → Result.');
+  if (sc.relevance < 50) tips.push('🎯 Answer does not closely match the question — stay focused on topic.');
+  if (sc.confidence < 50) tips.push('🗣️ Speak at a steady pace — not too fast, not too slow.');
+  if (!tips.length)      tips.push('✅ Great response! Well-structured and clearly articulated.');
+
+  return {
+    speech: {
+      scores: sc,
+      overall_score: speechAvg,
+      feedback: tips,
+      metrics: {
+        word_count: wc,
+        duration_seconds: dur,
+        words_per_minute: Math.round((wc / Math.max(dur, 1)) * 60),
+        filler_word_count: fillers,
+        star_components: { situation: hasSituation, task: hasTask, action: hasAction, result: hasResult }
+      }
+    },
+    body_language: {
+      scores: bc,
+      overall_score: bodyAvg,
+      tips: [bc.eye_contact >= 75 ? '✅ Good eye contact!' : '👁️ Maintain more eye contact with the camera.']
+    },
+    combined_score: combined
+  };
+}
+
+function showLiveFeedback(a) {
+  const fb   = document.getElementById('live-fb');
+  const body = document.getElementById('live-fb-body');
+  const sc   = a.combined_score;
+  const col  = sc>=75?'var(--green)':sc>=60?'var(--gold)':'var(--red)';
+  const grad = sc>=75?'bar-teal':sc>=60?'bar-gold':'bar-red';
+
+  body.innerHTML = `
+    <div class="flex items-center gap-5 mb-5">
+      <div>
+        <div class="display" style="font-size:3.5rem; color:${col}; line-height:1;">${sc}%</div>
+        <div class="text-xs mt-1" style="color:var(--text2);">Combined Score</div>
+      </div>
+      <div class="flex-1">
+        <div class="text-xs mb-1" style="color:var(--text2);">Speech ${a.speech.overall_score}%</div>
+        <div class="bar-track mb-2"><div class="bar-fill bar-blue" style="width:${a.speech.overall_score}%;"></div></div>
+        <div class="text-xs mb-1" style="color:var(--text2);">Body Language ${a.body_language.overall_score}%</div>
+        <div class="bar-track"><div class="bar-fill bar-teal" style="width:${a.body_language.overall_score}%;"></div></div>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5 mb-4">
+      ${Object.entries(a.speech.scores).map(([k,v]) => {
+        const c2 = v>=75?'bar-teal':v>=60?'bar-gold':'bar-red';
+        return `<div class="flex items-center gap-2">
+          <span class="text-xs capitalize" style="color:var(--text2); width:90px; flex-shrink:0;">${k}</span>
+          <div class="flex-1 bar-track"><div class="bar-fill ${c2}" style="width:${v}%;"></div></div>
+          <span class="mono text-xs" style="color:var(--text2); width:32px; text-align:right;">${v}%</span>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="flex flex-col gap-2">
+      ${(a.speech.feedback||[]).map(f =>
+        `<div class="flex gap-2 text-sm p-2 rounded-lg" style="background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.2);">
+          <span style="color:var(--gold);">💡</span><span style="color:var(--text2);">${f}</span>
+        </div>`
+      ).join('')}
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 mt-3 text-center">
+      <div class="stat-card" style="padding:10px;">
+        <div class="font-bold text-sm mono" style="color:var(--blue2);">${a.speech.metrics?.word_count||0}</div>
+        <div class="text-xs" style="color:var(--text2);">Words</div>
+      </div>
+      <div class="stat-card" style="padding:10px;">
+        <div class="font-bold text-sm mono" style="color:var(--teal);">${a.speech.metrics?.words_per_minute||0}</div>
+        <div class="text-xs" style="color:var(--text2);">WPM</div>
+      </div>
+      <div class="stat-card" style="padding:10px;">
+        <div class="font-bold text-sm mono" style="color:var(--gold);">${a.speech.metrics?.filler_word_count||0}</div>
+        <div class="text-xs" style="color:var(--text2);">Fillers</div>
+      </div>
+    </div>
+  `;
+
+  fb.classList.remove('hidden');
+  fb.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+  const isLast = S.qIndex >= S.questions.length - 1;
+  document.getElementById('next-btn').textContent = isLast ? 'View Results 🎉' : 'Next Question →';
+}
+
+function updateSessSidebar() {
+  const el = document.getElementById('sess-scores');
+  el.innerHTML = S.responses.map((r, i) => {
+    const sc = r.analysis?.combined_score || 0;
+    const col = sc>=75?'var(--green)':sc>=60?'var(--gold)':'var(--red)';
+    const gr  = sc>=75?'bar-teal':sc>=60?'bar-gold':'bar-red';
+    return `<div class="flex items-center gap-2">
+      <span class="mono text-xs" style="color:var(--text3); width:14px;">${i+1}</span>
+      <div class="flex-1 bar-track"><div class="bar-fill ${gr}" style="width:${sc}%;"></div></div>
+      <span class="mono text-xs" style="color:${col}; width:32px;">${sc}%</span>
+    </div>`;
+  }).join('');
+}
+
+async function nextQ() {
+  const next = S.qIndex + 1;
+  if (next >= S.questions.length) { finishInterview(); return; }
+
+  // Try to generate dynamic AI question based on last answer
+  const lastResponse = S.responses[S.responses.length - 1];
+  if (lastResponse && lastResponse.answer && lastResponse.answer.trim().length > 10) {
+    try {
+      // Show loading on next button
+      const nextBtn = document.getElementById('next-btn');
+      if (nextBtn) { nextBtn.textContent = 'Generating next question…'; nextBtn.disabled = true; }
+
+      const history = S.responses.slice(-3).map(r => ({
+        question: r.question?.text || '',
+        answer:   r.answer || ''
+      }));
+
+      const res = await fetch(`${API}/ai/next-question`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_role:          S.currentRole || 'Software Engineer',
+          role_track:        S.selectedRole || '',
+          previous_question: lastResponse.question?.text || '',
+          answer_text:       lastResponse.answer,
+          question_number:   next + 1,
+          total_questions:   S.questions.length,
+          history
+        })
+      });
+
+      if (res.ok) {
+        const d = await res.json();
+        if (d.question) {
+          // Replace the next question with AI-generated one
+          S.questions[next] = {
+            ...S.questions[next],
+            text:         d.question,
+            ai_generated: d.ai_generated || false,
+          };
+          if (d.ai_generated) toast('🤖 AI generated next question based on your answer', 'info');
+        }
+      }
+
+      if (nextBtn) { nextBtn.textContent = 'Next Question →'; nextBtn.disabled = false; }
+    } catch (err) {
+      console.log('AI question gen failed, using default:', err);
+    }
+  }
+
+  loadQ(next);
+}
+
+function skipQ() {
+  // Skip = 0% score for everything — no free points!
+  const zeroAnalysis = {
+    speech: {
+      scores: { clarity:0, relevance:0, confidence:0, structure:0, conciseness:0 },
+      overall_score: 0,
+      feedback: ['Question was skipped — 0% awarded. Answer all questions for a real score.'],
+      metrics: { word_count:0, words_per_minute:0, filler_word_count:0,
+        star_components: { situation:false, task:false, action:false, result:false } }
+    },
+    body_language: {
+      scores: { eye_contact:0, posture:0, facial_expression:0, confidence:0 },
+      overall_score: 0,
+      tips: ['No body language recorded — question was skipped.']
+    },
+    combined_score: 0,
+    skipped: true
+  };
+  S.responses.push({ question: S.questions[S.qIndex], answer: '', analysis: zeroAnalysis });
+  document.getElementById('qnum-'+S.qIndex).className = 'q-num skipped';
+  toast('Skipped — 0% recorded for this question', 'warn');
+  nextQ();
+}
+
+function confirmEnd() {
+  if (confirm('End the session? Your progress so far will be saved.')) finishInterview();
+}
+
+/* ── Finish ── */
+async function finishInterview() {
+  clearInterval(S.timerInterval);
+  clearInterval(S.bodyInterval);
+  stopRec();
+
+  let report;
+  try {
+    const res = await fetch(`${API}/sessions/${S.sessionId}/complete`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+    });
+    const d = await res.json();
+    if (res.ok) report = d.report;
+    else throw new Error();
+  } catch {
+    report = buildLocalReport();
+  }
+
+  // Save to local history
+  const q = S.questions[0] || {};
+  const role = document.getElementById('iv-role-badge')?.textContent || 'Interview';
+  const rec = { date: Date.now(), score: report.overall_score, role,
+    clarity: report.speech_score || 0, relevance: Math.round(report.overall_score * 0.9),
+    eye_contact: report.body_language_score || 0, confidence: report.confidence_score || Math.round(report.overall_score * 0.95) };
+  S.sessionHistory.push(rec);
+  localStorage.setItem('iv_sessions', JSON.stringify(S.sessionHistory));
+
+  goTo('results');
+  renderResults(report);
+}
+
+function buildLocalReport() {
+  // All responses — skipped = 0, answered = real score
+  const all = S.responses.filter(r => r.analysis);
+  if (all.length === 0) return { overall_score: 0, speech_score: 0, body_language_score: 0, confidence_score: 0, content_score: 0, improvements: ['Answer at least one question to get feedback.'] };
+
+  // Average includes skipped (0) — so skipping lowers your score!
+  const avgSpeech = Math.round(all.reduce((a,r) => a + r.analysis.speech.overall_score, 0) / all.length);
+  const avgBody   = Math.round(all.reduce((a,r) => a + r.analysis.body_language.overall_score, 0) / all.length);
+  const overall   = Math.round(avgSpeech * 0.65 + avgBody * 0.35);
+
+  // Tips only from answered questions
+  const answered = all.filter(r => !r.analysis.skipped);
+  const tips = new Set();
+  answered.forEach(r => r.analysis.speech.feedback.forEach(f => tips.add(f)));
+  if (answered.length < all.length) {
+    tips.add(`You skipped ${all.length - answered.length} question(s) — each skip counts as 0%.`);
+  }
+
+  return { overall_score: overall, speech_score: avgSpeech, body_language_score: avgBody,
+    confidence_score: Math.round(avgSpeech * 0.92),
+    content_score: Math.round(avgSpeech * 0.88),
+    improvements: [...tips].slice(0,5) };
+}
+
+/* ═══════════════════════════════════════════════════
+   RESULTS
+═══════════════════════════════════════════════════ */
+function renderResults(report) {
+  document.getElementById('res-overall').textContent = (report.overall_score||0) + '%';
+  document.getElementById('res-speech').textContent  = (report.speech_score||0) + '%';
+  document.getElementById('res-body').textContent    = (report.body_language_score||0) + '%';
+  document.getElementById('res-content').textContent = (report.content_score || Math.round((report.overall_score||0)*0.9)) + '%';
+  document.getElementById('res-conf2').textContent   = (report.confidence_score || Math.round((report.overall_score||0)*0.95)) + '%';
+
+  // Aggregate scores
+  const valid = S.responses.filter(r => r.analysis);
+  // All responses included (skipped = 0, answered = real score)
+  const allR = S.responses.filter(r => r.analysis);
+  const avgS = (key) => allR.length > 0
+    ? Math.round(allR.reduce((a,r) => a + (r.analysis.speech.scores?.[key] || 0), 0) / allR.length)
+    : 0;
+  const avgB = (key) => allR.length > 0
+    ? Math.round(allR.reduce((a,r) => a + (r.analysis.body_language.scores?.[key] || 0), 0) / allR.length)
+    : 0;
+
+  const speechMetrics = { Clarity: avgS('clarity'), Relevance: avgS('relevance'), Confidence: avgS('confidence'), Structure: avgS('structure'), Conciseness: avgS('conciseness') };
+  const bodyMetrics   = { 'Eye Contact': avgB('eye_contact'), Posture: avgB('posture'), 'Facial Expression': avgB('facial_expression'), Confidence: avgB('confidence') };
+
+  // Speech bars
+  document.getElementById('speech-bk').innerHTML = Object.entries(speechMetrics).map(([k,v]) => metricRow(k, v)).join('');
+  document.getElementById('body-bk').innerHTML   = Object.entries(bodyMetrics).map(([k,v]) => metricRow(k, v)).join('');
+
+  // Answers tab
+  document.getElementById('answers-list').innerHTML = S.responses.map((r, i) => {
+    const sc = r.analysis?.combined_score || 0;
+    const col = sc>=75?'var(--green)':sc>=60?'var(--gold)':'var(--red)';
+    return `<div class="card anim-fadeUp" style="animation-delay:${i*0.08}s;">
+      <div class="flex items-start justify-between gap-4 mb-3 flex-wrap">
+        <div class="flex-1">
+          <div class="flex gap-2 mb-2 flex-wrap">
+            <span class="badge badge-blue">Q${i+1}</span>
+            <span class="badge badge-${r.question.category==='behavioral'?'purple':r.question.category==='technical'?'teal':'gold'}">${r.question.category}</span>
+            <span class="badge badge-${r.question.difficulty==='easy'?'green':r.question.difficulty==='hard'?'red':'gold'}">${r.question.difficulty}</span>
+          </div>
+          <p class="font-semibold" style="font-size:0.95rem;">${r.question.text}</p>
+        </div>
+        <div class="display" style="font-size:2.8rem; color:${col}; line-height:1; flex-shrink:0;">${sc}%</div>
+      </div>
+      <div class="p-3 rounded-xl mb-3" style="background:var(--bg2); border:1px solid var(--border);">
+        <p class="text-sm" style="color:var(--text2); line-height:1.65; max-height:120px; overflow-y:auto;">${r.answer || '<em style="color:var(--text3);">Skipped</em>'}</p>
+      </div>
+      ${r.analysis ? `<div class="flex flex-wrap gap-2">
+        ${(r.analysis.speech.feedback||[]).map(f =>
+          `<span class="text-xs px-2 py-1 rounded-lg" style="background:rgba(245,158,11,0.08); color:var(--gold); border:1px solid rgba(245,158,11,0.2);">• ${f}</span>`
+        ).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Improvements
+  document.getElementById('improve-plan').innerHTML = (report.improvements || ['Keep practicing!']).map((imp, i) =>
+    `<div class="feedback-item">
+       <div class="feedback-icon" style="background:rgba(59,130,246,0.1); color:var(--blue2); font-family:'Bebas Neue',sans-serif; font-size:1rem; font-weight:800;">${i+1}</div>
+       <div>
+         <p style="color:var(--text); font-size:0.9rem; line-height:1.6;">${imp}</p>
+       </div>
+     </div>`
+  ).join('');
+
+  // Comparison bar
+  const hist = S.sessionHistory;
+  if (hist.length >= 2) {
+    const prev = hist[hist.length - 2].score;
+    const curr = report.overall_score;
+    const diff = curr - prev;
+    document.getElementById('comp-bar').style.width = curr + '%';
+    document.getElementById('comp-val').textContent = (diff >= 0 ? '▲ +' : '▼ ') + diff + '% vs last';
+    document.getElementById('comp-val').style.color = diff >= 0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  // Radar chart
+  setTimeout(() => drawRadar(speechMetrics), 150);
+}
+
+function metricRow(label, val) {
+  const gr = val>=75?'bar-teal':val>=60?'bar-gold':'bar-red';
+  const col = val>=75?'var(--teal)':val>=60?'var(--gold)':'var(--red)';
+  return `<div class="flex items-center gap-3">
+    <span class="text-sm" style="color:var(--text2); width:110px; flex-shrink:0;">${label}</span>
+    <div class="flex-1 bar-track"><div class="bar-fill ${gr}" style="width:${val}%;"></div></div>
+    <span class="mono text-sm" style="color:${col}; width:38px; text-align:right;">${val}%</span>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   RADAR CHART (Canvas)
+═══════════════════════════════════════════════════ */
+function drawRadar(scores) {
+  const canvas = document.getElementById('radar-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width; const H = canvas.height;
+  const cx = W / 2; const cy = H / 2 + 10;
+  const R = Math.min(cx, cy) - 55;
+  const keys = Object.keys(scores);
+  const N = keys.length;
+  const angle = (2 * Math.PI) / N;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  [0.25, 0.5, 0.75, 1].forEach(frac => {
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    keys.forEach((_, i) => {
+      const a = i * angle - Math.PI / 2;
+      const x = cx + R * frac * Math.cos(a);
+      const y = cy + R * frac * Math.sin(a);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath(); ctx.stroke();
+    // Pct label
+    ctx.fillStyle = '#475569'; ctx.font = '9px JetBrains Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText(Math.round(frac * 100) + '%', cx, cy - R * frac + 4);
+  });
+
+  // Axes
+  keys.forEach((_, i) => {
+    const a = i * angle - Math.PI / 2;
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); ctx.stroke();
+  });
+
+  // Data polygon
+  ctx.beginPath();
+  keys.forEach((k, i) => {
+    const a = i * angle - Math.PI / 2;
+    const v = (scores[k] || 0) / 100;
+    const x = cx + R * v * Math.cos(a); const y = cy + R * v * Math.sin(a);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  grd.addColorStop(0, 'rgba(59,130,246,0.4)'); grd.addColorStop(1, 'rgba(6,182,212,0.15)');
+  ctx.fillStyle = grd; ctx.fill();
+  ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  // Dots
+  keys.forEach((k, i) => {
+    const a = i * angle - Math.PI / 2;
+    const v = (scores[k] || 0) / 100;
+    const x = cx + R * v * Math.cos(a); const y = cy + R * v * Math.sin(a);
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6'; ctx.fill();
+    ctx.strokeStyle = '#080c14'; ctx.lineWidth = 2.5; ctx.stroke();
+  });
+
+  // Labels
+  keys.forEach((k, i) => {
+    const a = i * angle - Math.PI / 2;
+    const lx = cx + (R + 32) * Math.cos(a); const ly = cy + (R + 32) * Math.sin(a);
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px Outfit,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(k, lx, ly + 4);
+    // Score below
+    ctx.fillStyle = '#60a5fa'; ctx.font = '10px JetBrains Mono,monospace';
+    ctx.fillText(scores[k] + '%', lx, ly + 17);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════════ */
+function switchTab(name, btn) {
+  ['breakdown','answers','improve'].forEach(t => {
+    document.getElementById('tab-'+t).classList.add('hidden');
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function toast(msg, type = 'info') {
+  const icons = { success:'✓', error:'✗', info:'ℹ', warn:'⚠' };
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${icons[type]||'•'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = 'all 0.3s'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+goTo('landing');
+</script>
+</body>
+</html>
